@@ -167,4 +167,5 @@ No notifications. No noise. Just tracking.
 
 ## 🧾 License
 
-Free to use and modify.
+feel free to use it 
+
