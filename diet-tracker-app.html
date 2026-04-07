@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Diet Tracker — Lock-in Apr 7 to May 15</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f0e;
+    --surface: #161a18;
+    --surface2: #1e2320;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --accent: #4ade80;
+    --accent-dim: rgba(74,222,128,0.12);
+    --accent-mid: rgba(74,222,128,0.25);
+    --warn: #fb923c;
+    --warn-dim: rgba(251,146,60,0.12);
+    --danger: #f87171;
+    --danger-dim: rgba(248,113,113,0.1);
+    --text: #e8ede9;
+    --muted: #7a8a7d;
+    --faint: #3a4a3d;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ── layout ── */
+  .app { max-width: 780px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+  /* ── header ── */
+  .top-bar {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 2.5rem; flex-wrap: wrap; gap: 1rem;
+  }
+  .brand h1 {
+    font-family: var(--font-display);
+    font-size: 28px; font-weight: 700; letter-spacing: -0.02em;
+    color: var(--accent);
+  }
+  .brand p { font-size: 12px; color: var(--muted); margin-top: 3px; letter-spacing: 0.04em; }
+  .lock-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-dim); border: 1px solid rgba(74,222,128,0.2);
+    border-radius: 100px; padding: 4px 12px;
+    font-size: 11px; color: var(--accent); letter-spacing: 0.06em;
+    font-family: var(--font-display); font-weight: 600;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── date nav ── */
+  .date-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 14px; padding: 14px 18px; margin-bottom: 1.5rem;
+  }
+  .nav-btn {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 8px; width: 36px; height: 36px;
+    color: var(--text); font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .nav-btn:hover { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .nav-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+  .date-info { text-align: center; }
+  .date-main { font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+  .date-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .day-count { font-size: 11px; color: var(--accent); letter-spacing: 0.04em; }
+
+  /* ── week strip ── */
+  .week-strip { display: flex; gap: 6px; margin-bottom: 1.5rem; overflow-x: auto; padding-bottom: 4px; }
+  .week-strip::-webkit-scrollbar { height: 3px; }
+  .week-strip::-webkit-scrollbar-thumb { background: var(--faint); border-radius: 10px; }
+  .day-pill {
+    flex: 0 0 auto; min-width: 48px; text-align: center;
+    padding: 8px 6px; border-radius: 10px;
+    border: 1px solid var(--border); cursor: pointer;
+    transition: all 0.15s; background: var(--surface);
+  }
+  .day-pill:hover { border-color: var(--border2); }
+  .day-pill.active { background: var(--accent-dim); border-color: rgba(74,222,128,0.4); }
+  .day-pill.logged { background: var(--surface2); }
+  .day-pill .pd { font-size: 16px; font-weight: 600; font-family: var(--font-display); color: var(--text); }
+  .day-pill.active .pd { color: var(--accent); }
+  .day-pill .pm { font-size: 10px; color: var(--muted); }
+  .day-pill.logged .pm { color: var(--accent); }
+
+  /* ── summary cards ── */
+  .summary-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .scard {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .scard .sl { font-size: 10px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
+  .scard .sv { font-family: var(--font-display); font-size: 26px; font-weight: 700; }
+  .scard .ss { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .scard.accent-card { background: var(--accent-dim); border-color: rgba(74,222,128,0.25); }
+  .scard.accent-card .sv { color: var(--accent); }
+  .scard.warn-card { background: var(--warn-dim); border-color: rgba(251,146,60,0.25); }
+  .scard.warn-card .sv { color: var(--warn); }
+  .scard.danger-card { background: var(--danger-dim); border-color: rgba(248,113,113,0.25); }
+  .scard.danger-card .sv { color: var(--danger); }
+
+  /* ── progress bar ── */
+  .prog-wrap { margin-bottom: 1.5rem; }
+  .prog-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .prog-label { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
+  .prog-pct { font-size: 13px; font-family: var(--font-display); font-weight: 600; }
+  .prog-track { height: 6px; background: var(--surface2); border-radius: 100px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 100px; transition: width 0.4s ease, background 0.3s; }
+
+  /* ── goal input ── */
+  .goal-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px; margin-bottom: 1.5rem;
+  }
+  .goal-row label { font-size: 12px; color: var(--muted); flex: 1; }
+  .goal-row input {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 6px 10px;
+    color: var(--accent); font-family: var(--font-display); font-size: 18px; font-weight: 700;
+    width: 90px; text-align: center; outline: none;
+  }
+  .goal-row input:focus { border-color: var(--accent); }
+  .goal-row span { font-size: 12px; color: var(--muted); }
+
+  /* ── meals ── */
+  .meals-title { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+
+  .meal-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; margin-bottom: 10px; overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .meal-card:focus-within { border-color: var(--border2); }
+
+  .meal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; cursor: pointer; user-select: none;
+  }
+  .meal-head:hover { background: rgba(255,255,255,0.02); }
+  .meal-left { display: flex; align-items: center; gap: 10px; }
+  .meal-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .meal-name { font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+  .meal-kcal-badge {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 100px; padding: 2px 10px;
+    font-size: 12px; color: var(--accent);
+    font-family: var(--font-display); font-weight: 500;
+  }
+  .chevron { color: var(--muted); font-size: 12px; transition: transform 0.2s; margin-left: 6px; }
+  .meal-card.open .chevron { transform: rotate(180deg); }
+
+  .meal-body { border-top: 1px solid var(--border); padding: 8px 12px 12px; display: none; }
+  .meal-card.open .meal-body { display: block; }
+
+  .food-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 4px; border-bottom: 1px solid var(--border);
+  }
+  .food-row:last-of-type { border-bottom: none; }
+
+  .food-row input[type="text"] {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-family: var(--font-mono); font-size: 13px;
+    padding: 4px 0;
+  }
+  .food-row input[type="text"]::placeholder { color: var(--faint); }
+
+  .food-row input[type="number"] {
+    width: 72px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; outline: none;
+    color: var(--accent); font-family: var(--font-display); font-size: 14px; font-weight: 600;
+    padding: 4px 6px; text-align: right;
+  }
+  .food-row input[type="number"]:focus { border-color: var(--accent); }
+  .food-row input[type="number"]::placeholder { color: var(--faint); font-family: var(--font-mono); font-size: 12px; }
+
+  .kcal-unit { font-size: 11px; color: var(--muted); min-width: 20px; }
+
+  .del-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--faint); font-size: 14px; padding: 3px 5px;
+    border-radius: 5px; line-height: 1; transition: all 0.15s;
+  }
+  .del-btn:hover { color: var(--danger); background: var(--danger-dim); }
+
+  .add-food-btn {
+    margin-top: 8px; width: 100%;
+    background: none; border: 1px dashed var(--border2);
+    border-radius: 8px; padding: 7px; cursor: pointer;
+    color: var(--muted); font-family: var(--font-mono); font-size: 12px;
+    transition: all 0.15s; letter-spacing: 0.03em;
+  }
+  .add-food-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+  /* ── history chart ── */
+  .history-section { margin-top: 2rem; }
+  .section-title {
+    font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 12px;
+  }
+  .chart-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; position: relative; height: 160px;
+  }
+  canvas { display: block; }
+
+  /* ── reset ── */
+  .actions-row { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .ghost-btn {
+    background: none; border: 1px solid var(--border2);
+    border-radius: 8px; padding: 7px 14px;
+    color: var(--muted); font-family: var(--font-mono); font-size: 12px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .ghost-btn:hover { border-color: var(--border2); color: var(--text); background: var(--surface2); }
+  .ghost-btn.danger:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-dim); }
+
+  /* ── footer ── */
+  .footer { margin-top: 3rem; text-align: center; font-size: 11px; color: var(--faint); }
+  .footer span { color: var(--accent); }
+
+  /* ── mobile ── */
+  @media (max-width: 480px) {
+    .summary-row { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .summary-row .scard:last-child { grid-column: span 2; }
+    .brand h1 { font-size: 22px; }
+  }
+
+  /* ── animations ── */
+  @keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform:none; } }
+  .meal-card { animation: fadeIn 0.3s ease both; }
+  .meal-card:nth-child(1) { animation-delay: 0.05s; }
+  .meal-card:nth-child(2) { animation-delay: 0.1s; }
+  .meal-card:nth-child(3) { animation-delay: 0.15s; }
+  .meal-card:nth-child(4) { animation-delay: 0.2s; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- header -->
+  <div class="top-bar">
+    <div class="brand">
+      <h1>LOCK-IN TRACKER</h1>
+      <p>APR 7 — MAY 15, 2026 &nbsp;·&nbsp; DIET LOG</p>
+    </div>
+    <div class="lock-badge"><span class="dot"></span> ACTIVE</div>
+  </div>
+
+  <!-- date navigation -->
+  <div class="date-nav">
+    <button class="nav-btn" id="prevBtn" onclick="changeDay(-1)">&#8592;</button>
+    <div class="date-info">
+      <div class="date-main" id="dateMain"></div>
+      <div class="date-sub" id="dateSub"></div>
+      <div class="day-count" id="dayCount"></div>
+    </div>
+    <button class="nav-btn" id="nextBtn" onclick="changeDay(1)">&#8594;</button>
+  </div>
+
+  <!-- week strip -->
+  <div class="week-strip" id="weekStrip"></div>
+
+  <!-- goal input -->
+  <div class="goal-row">
+    <label>Daily calorie goal</label>
+    <input type="number" id="goalInput" value="1800" min="500" max="5000" step="50" oninput="saveGoal()" />
+    <span>kcal / day</span>
+  </div>
+
+  <!-- summary -->
+  <div class="summary-row" id="summaryRow">
+    <div class="scard accent-card">
+      <div class="sl">Consumed</div>
+      <div class="sv" id="svTotal">0</div>
+      <div class="ss">kcal today</div>
+    </div>
+    <div class="scard" id="remCard">
+      <div class="sl">Remaining</div>
+      <div class="sv" id="svRem">1800</div>
+      <div class="ss">kcal left</div>
+    </div>
+    <div class="scard" id="statusCard">
+      <div class="sl">Status</div>
+      <div class="sv" id="svStatus" style="font-size:16px;margin-top:4px">–</div>
+      <div class="ss" id="svSub"></div>
+    </div>
+  </div>
+
+  <!-- progress -->
+  <div class="prog-wrap">
+    <div class="prog-top">
+      <span class="prog-label">Progress toward goal</span>
+      <span class="prog-pct" id="progPct">0%</span>
+    </div>
+    <div class="prog-track">
+      <div class="prog-fill" id="progFill" style="width:0%;background:var(--accent)"></div>
+    </div>
+  </div>
+
+  <!-- actions -->
+  <div class="actions-row">
+    <button class="ghost-btn danger" onclick="resetDay()">✕ Clear today</button>
+    <button class="ghost-btn" onclick="exportCSV()">↓ Export CSV</button>
+  </div>
+
+  <!-- meals -->
+  <div class="meals-title">Meals</div>
+  <div id="mealsContainer"></div>
+
+  <!-- history chart -->
+  <div class="history-section">
+    <div class="section-title">7-day calorie history</div>
+    <div class="chart-wrap">
+      <canvas id="histChart"></canvas>
+    </div>
+  </div>
+
+  <div class="footer">Built for your lock-in &nbsp;·&nbsp; Data saved locally on this device &nbsp;·&nbsp; <span>Stay locked 🔒</span></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const MEALS_DEF = [
+  { id: 'breakfast', label: 'Breakfast', icon: '☀️', bg: '#1a2e1a' },
+  { id: 'lunch',     label: 'Lunch',     icon: '🌤️', bg: '#1a1f2e' },
+  { id: 'snack',     label: 'Snack',     icon: '⚡', bg: '#2a2018' },
+  { id: 'dinner',    label: 'Dinner',    icon: '🌙', bg: '#1a2420' },
+];
+
+const START = new Date(2026,3,7);
+const END   = new Date(2026,4,15);
+let currentDate = new Date(2026,3,7);
+let histChart = null;
+
+// ── storage helpers ──
+function dateKey(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function loadAll() { try { return JSON.parse(localStorage.getItem('diet_tracker_v2') || '{}'); } catch(e){ return {}; } }
+function saveAll(data) { localStorage.setItem('diet_tracker_v2', JSON.stringify(data)); }
+function loadGoal() { return parseInt(localStorage.getItem('diet_goal') || '1800'); }
+function saveGoal() {
+  const v = parseInt(document.getElementById('goalInput').value) || 1800;
+  localStorage.setItem('diet_goal', v);
+  updateSummary();
+}
+
+function getDayData(d) {
+  const all = loadAll();
+  const k = dateKey(d);
+  if (!all[k]) {
+    all[k] = {};
+    MEALS_DEF.forEach(m => { all[k][m.id] = [{ name:'', kcal:'' }]; });
+    saveAll(all);
+  }
+  return all[k];
+}
+
+function saveDayData(d, dayData) {
+  const all = loadAll();
+  all[dateKey(d)] = dayData;
+  saveAll(all);
+}
+
+function getDayTotal(d) {
+  const all = loadAll();
+  const day = all[dateKey(d)];
+  if (!day) return 0;
+  return MEALS_DEF.reduce((s,m) => s + (day[m.id]||[]).reduce((ms,r) => ms+(parseFloat(r.kcal)||0),0), 0);
+}
+
+// ── navigation ──
+function changeDay(delta) {
+  const nd = new Date(currentDate);
+  nd.setDate(nd.getDate() + delta);
+  if (nd >= START && nd <= END) { currentDate = nd; render(); }
+}
+
+function resetDay() {
+  if (!confirm('Clear all meals for today?')) return;
+  const all = loadAll();
+  delete all[dateKey(currentDate)];
+  saveAll(all);
+  render();
+}
+
+// ── meal data ops ──
+function addFood(mealId) {
+  const day = getDayData(currentDate);
+  day[mealId].push({ name:'', kcal:'' });
+  saveDayData(currentDate, day);
+  renderMeals(mealId);
+  updateSummary();
+}
+
+function removeFood(mealId, idx) {
+  const day = getDayData(currentDate);
+  if (day[mealId].length <= 1) { day[mealId][0] = { name:'', kcal:'' }; }
+  else { day[mealId].splice(idx,1); }
+  saveDayData(currentDate, day);
+  renderMeals(mealId);
+  updateSummary();
+}
+
+function onFoodChange(mealId, idx, field, val) {
+  const day = getDayData(currentDate);
+  day[mealId][idx][field] = val;
+  saveDayData(currentDate, day);
+  updateMealBadge(mealId);
+  updateSummary();
+  renderHistChart();
+}
+
+function getMealTotal(mealId) {
+  return (getDayData(currentDate)[mealId]||[]).reduce((s,r)=>s+(parseFloat(r.kcal)||0),0);
+}
+
+// ── render ──
+function render() {
+  const d = currentDate;
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  document.getElementById('dateMain').textContent = `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]}`;
+  document.getElementById('dateSub').textContent = d.getFullYear();
+  const dayNum = Math.round((d - START)/(1000*60*60*24)) + 1;
+  const total = Math.round((END - START)/(1000*60*60*24)) + 1;
+  document.getElementById('dayCount').textContent = `Day ${dayNum} of ${total}`;
+  document.getElementById('prevBtn').disabled = d <= START;
+  document.getElementById('nextBtn').disabled = d >= END;
+  document.getElementById('goalInput').value = loadGoal();
+  renderWeekStrip();
+  renderMeals();
+  updateSummary();
+  renderHistChart();
+}
+
+function renderWeekStrip() {
+  const strip = document.getElementById('weekStrip');
+  strip.innerHTML = '';
+  const months=['Jan','Feb','Mar','Apr','May'];
+  for (let d = new Date(START); d <= END; d.setDate(d.getDate()+1)) {
+    const dd = new Date(d);
+    const active = dateKey(dd)===dateKey(currentDate);
+    const total = getDayTotal(dd);
+    const logged = total > 0;
+    const chip = document.createElement('div');
+    chip.className = 'day-pill' + (active?' active':'') + (logged?' logged':'');
+    chip.innerHTML = `<div class="pd">${dd.getDate()}</div><div class="pm">${logged ? Math.round(total)+'k' : months[dd.getMonth()]}</div>`;
+    chip.title = dd.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'});
+    chip.onclick = () => { currentDate = new Date(dd); render(); };
+    strip.appendChild(chip);
+  }
+  // scroll active into view
+  const active = strip.querySelector('.active');
+  if (active) active.scrollIntoView({ inline:'center', behavior:'smooth', block:'nearest' });
+}
+
+function renderMeals(preserveOpenId=null) {
+  const container = document.getElementById('mealsContainer');
+  const openIds = preserveOpenId ? [preserveOpenId] : Array.from(container.querySelectorAll('.meal-card.open')).map(c=>c.dataset.id);
+  container.innerHTML = '';
+  const day = getDayData(currentDate);
+
+  MEALS_DEF.forEach(m => {
+    const rows = day[m.id] || [];
+    const card = document.createElement('div');
+    card.className = 'meal-card' + (openIds.includes(m.id) ? ' open' : '');
+    card.dataset.id = m.id;
+
+    const rowsHTML = rows.map((r,i) => `
+      <div class="food-row">
+        <input type="text" placeholder="Food name..." value="${escHtml(r.name)}"
+          oninput="onFoodChange('${m.id}',${i},'name',this.value)" />
+        <input type="number" placeholder="0" min="0" value="${r.kcal||''}"
+          oninput="onFoodChange('${m.id}',${i},'kcal',this.value)" />
+        <span class="kcal-unit">kcal</span>
+        <button class="del-btn" onclick="removeFood('${m.id}',${i})" title="Remove">&#10005;</button>
+      </div>`).join('');
+
+    card.innerHTML = `
+      <div class="meal-head" onclick="toggleMeal(this)">
+        <div class="meal-left">
+          <div class="meal-icon" style="background:${m.bg}">${m.icon}</div>
+          <span class="meal-name">${m.label}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="meal-kcal-badge" id="badge-${m.id}">${Math.round(getMealTotal(m.id))} kcal</span>
+          <span class="chevron">▼</span>
+        </div>
+      </div>
+      <div class="meal-body">
+        ${rowsHTML}
+        <button class="add-food-btn" onclick="addFood('${m.id}')">+ add item</button>
+      </div>`;
+    container.appendChild(card);
+  });
+}
+
+function toggleMeal(head) {
+  head.closest('.meal-card').classList.toggle('open');
+}
+
+function updateMealBadge(mealId) {
+  const el = document.getElementById('badge-'+mealId);
+  if (el) el.textContent = Math.round(getMealTotal(mealId)) + ' kcal';
+}
+
+function updateSummary() {
+  const goal = loadGoal();
+  const total = MEALS_DEF.reduce((s,m)=>s+getMealTotal(m.id),0);
+  const rem = goal - total;
+  const pct = Math.min(110, Math.round((total/goal)*100));
+
+  document.getElementById('svTotal').textContent = Math.round(total);
+  document.getElementById('svRem').textContent = Math.max(0,Math.round(rem));
+  document.getElementById('progPct').textContent = Math.min(100,pct) + '%';
+
+  const fill = document.getElementById('progFill');
+  fill.style.width = Math.min(100,pct) + '%';
+  fill.style.background = pct>100 ? '#f87171' : pct>85 ? '#fb923c' : '#4ade80';
+
+  const remCard = document.getElementById('remCard');
+  remCard.className = 'scard' + (pct>100?' danger-card': pct>85?' warn-card':'');
+
+  let status='–', sub='';
+  if (total===0) { status='Not started'; sub='log your first meal'; }
+  else if (pct>110) { status='Over goal'; sub=`+${Math.round(total-goal)} kcal`; }
+  else if (pct>=90) { status='Goal reached'; sub='great discipline!'; }
+  else if (pct>=50) { status='On track'; sub=`${Math.round(100-pct)}% to go`; }
+  else { status='Just started'; sub='keep logging'; }
+
+  document.getElementById('svStatus').textContent = status;
+  document.getElementById('svSub').textContent = sub;
+
+  const sc = document.getElementById('statusCard');
+  sc.className = 'scard' + (pct>100?' danger-card': pct>=90?' accent-card':'');
+
+  renderWeekStrip();
+}
+
+// ── history chart ──
+function renderHistChart() {
+  const labels = [], data = [], colors = [];
+  const goal = loadGoal();
+  for (let i=6; i>=0; i--) {
+    const d = new Date(currentDate);
+    d.setDate(d.getDate()-i);
+    if (d<START||d>END) { labels.push(''); data.push(null); colors.push('transparent'); continue; }
+    const months=['Jan','Feb','Mar','Apr','May'];
+    labels.push(`${d.getDate()} ${months[d.getMonth()]}`);
+    const t = getDayTotal(d);
+    data.push(Math.round(t));
+    colors.push(t>goal*1.05?'#f87171': t>=goal*0.85?'#4ade80':'#2a4a35');
+  }
+
+  if (histChart) { histChart.destroy(); }
+  const ctx = document.getElementById('histChart').getContext('2d');
+  histChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: colors,
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: { label: ctx => ctx.parsed.y ? `${ctx.parsed.y} kcal` : 'No data' }
+        }
+      },
+      scales: {
+        x: { grid: { display:false }, ticks: { color:'#7a8a7d', font:{size:11,family:'DM Mono'} }, border:{display:false} },
+        y: {
+          grid: { color:'rgba(255,255,255,0.04)', drawBorder:false },
+          ticks: { color:'#7a8a7d', font:{size:11,family:'DM Mono'}, callback:v=>v?v+'k':'' },
+          border:{display:false},
+          suggestedMax: Math.max(goal*1.2, 2500),
+        }
+      },
+      animation: { duration: 400 }
+    }
+  });
+
+  // draw goal line
+  const goalPlugin = {
+    id:'goalLine',
+    afterDraw(chart) {
+      const {ctx, chartArea:{left,right}, scales:{y}} = chart;
+      const yPos = y.getPixelForValue(goal);
+      ctx.save();
+      ctx.setLineDash([4,4]);
+      ctx.strokeStyle='rgba(74,222,128,0.35)';
+      ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(left,yPos); ctx.lineTo(right,yPos); ctx.stroke();
+      ctx.restore();
+    }
+  };
+  histChart.options.plugins.goalLine = {};
+  Chart.register(goalPlugin);
+  histChart.update();
+}
+
+// ── export ──
+function exportCSV() {
+  const all = loadAll();
+  let csv = 'Date,Meal,Food,Calories\n';
+  Object.keys(all).sort().forEach(k => {
+    const day = all[k];
+    MEALS_DEF.forEach(m => {
+      (day[m.id]||[]).forEach(r => {
+        if (r.name||r.kcal) csv += `${k},${m.label},"${(r.name||'').replace(/"/g,'""')}",${r.kcal||0}\n`;
+      });
+    });
+  });
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'diet_tracker_lockout.csv';
+  a.click();
+}
+
+function escHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+// ── init ──
+render();
+// open breakfast by default on first load
+setTimeout(()=>{
+  const cards=document.querySelectorAll('.meal-card');
+  if(cards.length) cards[0].classList.add('open');
+},50);
+</script>
+</body>
+</html>
